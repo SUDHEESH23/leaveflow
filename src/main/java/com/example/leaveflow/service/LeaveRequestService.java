@@ -28,14 +28,17 @@ public class LeaveRequestService {
     private final LeaveRequestRepository leaveRequestRepository;
     private final EmployeeRepository employeeRepository;
     private final AuthorizationService authorizationService;
+    private final NotificationService notificationService;
 
     public LeaveRequestService(
             LeaveRequestRepository leaveRequestRepository,
             EmployeeRepository employeeRepository,
-            AuthorizationService authorizationService){
+            AuthorizationService authorizationService,
+            NotificationService notificationService){
         this.leaveRequestRepository = leaveRequestRepository;
         this.employeeRepository = employeeRepository;
         this.authorizationService = authorizationService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -239,6 +242,8 @@ public class LeaveRequestService {
         leaveRequest.setStatus(LeaveStatus.APPROVED);
 
         LeaveRequest savedRequest = leaveRequestRepository.save(leaveRequest);
+
+        notificationService.sendApprovalEmailAsync(savedRequest.getEmployee().getEmail());
 
         return new LeaveRequestResponse(
                 savedRequest.getId(),
