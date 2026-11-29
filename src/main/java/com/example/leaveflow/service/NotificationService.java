@@ -15,12 +15,12 @@ public class NotificationService {
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
 
     public void sendApprovalEmailAsync(String email){
-        log.info("Submitting email task for {} on thread {}", email, Thread.currentThread().getName());
+        log.info("Submitting the email task for {} on thread {}", email, Thread.currentThread().getName());
         pool.submit(() -> {
             try{
-                log.info("Starting email send for {} on thread: {}", email, Thread.currentThread().getName());
+                log.info("Starting the email send for {} on thread: {}", email, Thread.currentThread().getName());
                 Thread.sleep(2000);
-                log.info("Finished email send for {}", email);
+                log.info("Finished the email send for {}", email);
             }
             catch (InterruptedException e){
                 Thread.currentThread().interrupt();
