@@ -37,9 +37,11 @@ jobs:
 
       - name: Run tests
         env:
+          SPRING_PROFILES_ACTIVE: dev
           SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/leaveflow?allowPublicKeyRetrieval=true&useSSL=false
           SPRING_DATASOURCE_USERNAME: root
           SPRING_DATASOURCE_PASSWORD: rootpassword
+          JWT_SECRET: ci-test-only-secret-key-minimum-32-characters
         run: mvn -B test
 
       - name: Verify Docker build
