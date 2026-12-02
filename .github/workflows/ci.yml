@@ -50,8 +50,8 @@ jobs:
       - name: Build Docker image
         run: |
           docker build \
-          -t ghcr.io/your-username/leaveflow:latest \
-          -t ghcr.io/your-username/leaveflow:${{ github.sha }} .
+          -t ghcr.io/sudheesh23/leaveflow:latest \
+          -t ghcr.io/sudheesh23/leaveflow:${{ github.sha }} .
 
       - name: Log in to GHCR
         if: github.event_name == 'push'
@@ -64,5 +64,5 @@ jobs:
       - name: Push Docker image
         if: github.event_name == 'push'
         run: |
-          docker push ghcr.io/your-username/leaveflow:latest
-          docker push ghcr.io/your-username/leaveflow:${{ github.sha }}
+          docker push ghcr.io/sudheesh23/leaveflow:latest
+          docker push ghcr.io/sudheesh23/leaveflow:${{ github.sha }}
