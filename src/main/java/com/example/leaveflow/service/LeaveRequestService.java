@@ -7,6 +7,8 @@ import com.example.leaveflow.entity.Employee;
 import com.example.leaveflow.entity.LeaveRequest;
 import com.example.leaveflow.entity.LeaveStatus;
 import com.example.leaveflow.entity.UserRole;
+import org.springframework.context.ApplicationEventPublisher;
+import com.example.leaveflow.event.LeaveApprovedEvent;
 import com.example.leaveflow.exception.*;
 import com.example.leaveflow.repository.EmployeeRepository;
 import com.example.leaveflow.repository.LeaveRequestRepository;
@@ -28,17 +30,17 @@ public class LeaveRequestService {
     private final LeaveRequestRepository leaveRequestRepository;
     private final EmployeeRepository employeeRepository;
     private final AuthorizationService authorizationService;
-    private final NotificationService notificationService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public LeaveRequestService(
             LeaveRequestRepository leaveRequestRepository,
             EmployeeRepository employeeRepository,
             AuthorizationService authorizationService,
-            NotificationService notificationService){
+            ApplicationEventPublisher eventPublisher){
         this.leaveRequestRepository = leaveRequestRepository;
         this.employeeRepository = employeeRepository;
         this.authorizationService = authorizationService;
-        this.notificationService = notificationService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -172,13 +174,14 @@ public class LeaveRequestService {
             throw new ValidationException(errors);
         }
 
+        // 1. Lock parent (Employee) first
+        String currentUserEmail = authorizationService.getCurrentAuthentication().getName();
+        Employee employee = employeeRepository.findByEmailForUpdate(currentUserEmail)
+                .orElseThrow(() -> new EmployeeAccountNotLinkedException(currentUserEmail));
+
+        // 2. Lock child (LeaveRequest) second
         LeaveRequest leaveRequest = leaveRequestRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new LeaveRequestNotFoundException(id));
-
-        Employee employee = employeeRepository
-                .findByIdForUpdate(leaveRequest.getEmployee().getId())
-                .orElseThrow(() ->
-                        new IllegalStateException("Employee not found"));
 
         authorizationService.verifyEmployeeOwnsLeave(leaveRequest);
 
@@ -243,7 +246,12 @@ public class LeaveRequestService {
 
         LeaveRequest savedRequest = leaveRequestRepository.save(leaveRequest);
 
-        notificationService.sendApprovalEmailAsync(savedRequest.getEmployee().getEmail());
+        eventPublisher.publishEvent(new LeaveApprovedEvent(
+                savedRequest.getId(),
+                savedRequest.getEmployee().getEmail(),
+                savedRequest.getStartDate(),
+                savedRequest.getEndDate()
+        ));
 
         return new LeaveRequestResponse(
                 savedRequest.getId(),
