@@ -1,7 +1,9 @@
 package com.example.leaveflow.event;
 
-import com.example.leaveflow.event.LeaveApprovedEvent;
-import com.example.leaveflow.service.NotificationService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -9,16 +11,27 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 public class LeaveNotificationListener{
 
-    private final NotificationService notificationService;
+    private final String kafkaTopic;
 
-    public LeaveNotificationListener(
-            NotificationService notificationService
-    ){
-        this.notificationService = notificationService;
+    private static final Logger log = LoggerFactory.getLogger(LeaveNotificationListener.class);
+    private final KafkaTemplate<String, LeaveApprovedEvent> kafkaTemplate;
+
+    public LeaveNotificationListener(KafkaTemplate<String, LeaveApprovedEvent> kafkaTemplate, @Value("${kafka.topic}") String kafkaTopic){
+        this.kafkaTemplate = kafkaTemplate;
+        this.kafkaTopic = kafkaTopic;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onLeaveApproved(LeaveApprovedEvent event){
-        notificationService.sendApprovalEmailAsync(event.employeeEmail());
+        kafkaTemplate.send(kafkaTopic, event.employeeEmail(),event).whenComplete(
+                (result, ex) -> {
+                    if(ex != null){
+                        log.error("Failed to publish event on kafka for employee {}", event.employeeEmail(),ex);
+                    }
+                    else {
+                        log.info("Successfully published event with partition {} and offset {}", result.getRecordMetadata().partition(), result.getRecordMetadata().offset());
+                    }
+        }
+        );
     }
 }
