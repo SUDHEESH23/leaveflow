@@ -39,6 +39,7 @@ jobs:
           cache: 'maven'
 
       - name: Run tests
+        working-directory: ./leaveflow
         env:
           SPRING_PROFILES_ACTIVE: dev
           SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/leaveflow?allowPublicKeyRetrieval=true&useSSL=false
@@ -48,6 +49,7 @@ jobs:
         run: mvn -B test
 
       - name: Build Docker image
+        working-directory: ./leaveflow
         run: |
           docker build \
           -t ghcr.io/sudheesh23/leaveflow:latest \
